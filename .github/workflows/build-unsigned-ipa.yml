@@ -24,6 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: sing-box-for-apple
+          submodules: recursive
 
       - name: Checkout SagerNet/sing-box
         uses: actions/checkout@v4
@@ -38,8 +39,18 @@ jobs:
         with:
           go-version-file: sing-box/go.mod
           check-latest: true
+          cache: true
+          cache-dependency-path: sing-box/go.sum
+
+      - name: Cache Libbox.xcframework
+        id: cache-libbox
+        uses: actions/cache@v4
+        with:
+          path: sing-box-for-apple/Frameworks/Libbox.xcframework
+          key: libbox-ios-arm64-${{ inputs.sing_box_ref || 'v1.15.0-beta.7' }}
 
       - name: Build Libbox.xcframework (ios/arm64)
+        if: steps.cache-libbox.outputs.cache-hit != 'true'
         working-directory: sing-box
         env:
           GOTOOLCHAIN: auto
@@ -49,6 +60,8 @@ jobs:
 
       - name: Build Unsigned SFI.app
         working-directory: sing-box-for-apple
+        env:
+          DISABLE_SWIFTLINT: "1"
         run: |
           xcodebuild build \
             -skipMacroValidation \
